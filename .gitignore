@@ -1,0 +1,15 @@
+.idea/
+*.iml
+
+.env
+**/.env
+*.env
+
+target/
+*.log
+# IntelliJ
+.
+
+# React / Node
+node_modules/
+dist/

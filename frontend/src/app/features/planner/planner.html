@@ -1,0 +1,167 @@
+<header class="page-head">
+  <span class="eyebrow">Spring AI · Ollama</span>
+  <h2>Plan the week from what you already own</h2>
+  <p>
+    The model reads your live pantry, builds a plan around it, and only asks you to shop for what's
+    actually missing.
+  </p>
+</header>
+
+<section class="card form-card">
+  <div class="form-grid">
+    <div class="field">
+      <label for="days">Days</label>
+      <input id="days" type="number" min="1" max="7" [(ngModel)]="request().days" name="days" />
+    </div>
+    <div class="field">
+      <label for="meals">Meals / day</label>
+      <input id="meals" type="number" min="1" max="5" [(ngModel)]="request().mealsPerDay" name="meals" />
+    </div>
+    <div class="field">
+      <label for="diet">Diet</label>
+      <select id="diet" [(ngModel)]="request().dietType" name="diet">
+        @for (d of diets; track d.value) {
+          <option [value]="d.value">{{ d.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="cal">Daily calorie target</label>
+      <input id="cal" type="number" step="50" [(ngModel)]="request().calorieTarget" name="cal" />
+    </div>
+  </div>
+
+  <div class="field grow">
+    <label for="exclude">Exclude ingredients</label>
+    <div class="exclude-row">
+      <input
+        id="exclude"
+        type="text"
+        placeholder="e.g. shellfish, peanuts"
+        [(ngModel)]="excludeInput"
+        name="exclude"
+        (keydown.enter)="$event.preventDefault(); addExclusion()"
+      />
+      <button type="button" class="btn btn-ghost" (click)="addExclusion()">Add</button>
+    </div>
+    @if (request().excludeIngredients.length) {
+      <div class="exclusions">
+        @for (item of request().excludeIngredients; track item) {
+          <span class="tag removable" (click)="removeExclusion(item)">{{ item }} ✕</span>
+        }
+      </div>
+    }
+  </div>
+
+  <label class="checkbox-row">
+    <input type="checkbox" [(ngModel)]="request().prioritizePantry" name="prioritize" />
+    Prioritize using up pantry items before anything new
+  </label>
+
+  <div class="field grow">
+    <label for="notes">Anything else the chef should know?</label>
+    <textarea
+      id="notes"
+      rows="2"
+      placeholder="e.g. cooking for two, minimal dishes, quick weeknight dinners"
+      [(ngModel)]="request().notes"
+      name="notes"
+    ></textarea>
+  </div>
+
+  <button class="btn btn-primary generate-btn" (click)="generate()" [disabled]="generating()">
+    @if (generating()) {
+      Consulting the kitchen…
+    } @else {
+      Generate meal plan
+    }
+  </button>
+
+  @if (error()) {
+    <p class="error-text">{{ error() }}</p>
+  }
+</section>
+
+@if (plan(); as p) {
+  <section class="plan-section">
+    <div class="email-card card">
+      <div class="email-row">
+        <input
+          type="email"
+          placeholder="you@example.com"
+          [(ngModel)]="emailInput"
+          name="emailInput"
+          [disabled]="emailing()"
+        />
+        <button class="btn btn-ghost" (click)="sendEmail()" [disabled]="emailing() || !emailInput().trim()">
+          @if (emailing()) {
+            Sending…
+          } @else {
+            Email this plan
+          }
+        </button>
+      </div>
+      @if (emailSentTo()) {
+        <p class="email-status success">Sent to {{ emailSentTo() }}.</p>
+      }
+      @if (emailError()) {
+        <p class="email-status error">{{ emailError() }}</p>
+      }
+    </div>
+
+    <div class="day-tabs">
+      @for (day of p.days; track day.dayIndex) {
+        <button
+          class="day-tab"
+          [class.day-tab-active]="activeDay() === day.dayIndex"
+          (click)="selectDay(day.dayIndex)"
+          type="button"
+        >
+          Day {{ day.dayIndex + 1 }}
+          <span class="mono day-cal">{{ day.totalCalories }} kcal</span>
+        </button>
+      }
+    </div>
+
+    @for (day of p.days; track day.dayIndex) {
+      @if (activeDay() === day.dayIndex) {
+        <div class="meal-grid">
+          @for (meal of day.meals; track meal.title) {
+            <article class="card meal-card">
+              <div class="meal-head">
+                <span class="tag">{{ meal.mealSlot }}</span>
+                <span class="mono">{{ meal.estimatedCalories }} kcal</span>
+              </div>
+              <h3>{{ meal.title }}</h3>
+              <p>{{ meal.description }}</p>
+
+              <div class="meal-stats mono">
+                <span>{{ meal.proteinGrams }}g protein</span>
+                <span>{{ meal.prepMinutes }} min</span>
+              </div>
+
+              <details>
+                <summary>Ingredients &amp; steps</summary>
+                <ul class="ingredients">
+                  @for (ing of meal.ingredients; track ing.name) {
+                    <li [class.from-pantry]="ing.fromPantry">
+                      <span class="mono">{{ ing.quantity }} {{ ing.unit }}</span> {{ ing.name }}
+                      @if (ing.fromPantry) {
+                        <span class="tag">pantry</span>
+                      }
+                    </li>
+                  }
+                </ul>
+                <ol class="steps">
+                  @for (step of meal.steps; track step) {
+                    <li>{{ step }}</li>
+                  }
+                </ol>
+              </details>
+            </article>
+          }
+        </div>
+      }
+    }
+  </section>
+}

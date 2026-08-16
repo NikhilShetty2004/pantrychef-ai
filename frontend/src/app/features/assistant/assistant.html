@@ -1,0 +1,46 @@
+<header class="page-head">
+  <div class="head-row">
+    <div>
+      <span class="eyebrow">Retrieval-augmented chat</span>
+      <h2>Ask the chef</h2>
+      <p>Grounded in your pantry and a recipe knowledge base — not just a generic chatbot.</p>
+    </div>
+    <button class="btn btn-ghost" (click)="reset()" type="button">New conversation</button>
+  </div>
+</header>
+
+<section class="chat-card card">
+  <div class="messages">
+    @for (msg of messages(); track $index) {
+      <div class="msg" [class.msg-user]="msg.role === 'user'">
+        <div class="bubble">
+          {{ msg.content }}
+          @if (msg.streaming && !msg.content) {
+            <span class="cursor">▍</span>
+          }
+        </div>
+      </div>
+    }
+    <div #scrollAnchor></div>
+  </div>
+
+  @if (messages().length <= 1) {
+    <div class="suggestions">
+      @for (s of suggestions; track s) {
+        <button class="suggestion-chip" (click)="useSuggestion(s)" type="button">{{ s }}</button>
+      }
+    </div>
+  }
+
+  <form class="composer" (ngSubmit)="send()">
+    <input
+      type="text"
+      name="draft"
+      placeholder="Ask about tonight's dinner…"
+      [(ngModel)]="draft"
+      [disabled]="streaming()"
+      autocomplete="off"
+    />
+    <button type="submit" class="btn btn-primary" [disabled]="streaming() || !draft().trim()">Send</button>
+  </form>
+</section>

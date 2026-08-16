@@ -1,0 +1,30 @@
+<header class="page-head">
+  <span class="eyebrow">Pantry diff</span>
+  <h2>Only what's missing</h2>
+  <p>Computed by subtracting your pantry quantities from the active meal plan's ingredients.</p>
+</header>
+
+@if (!plan()) {
+  <div class="empty-state card">
+    <p>Generate a meal plan first — the shopping list is built from it.</p>
+  </div>
+} @else {
+  <button class="btn btn-primary" (click)="generate()" [disabled]="loading()">
+    @if (loading()) {
+      Comparing against pantry…
+    } @else {
+      Build shopping list
+    }
+  </button>
+
+  @if (items().length) {
+    <ul class="list card">
+      @for (item of items(); track item.name) {
+        <li [class.have]="item.haveInPantry">
+          <span>{{ item.name }}</span>
+          <span class="mono">{{ item.quantity }} {{ item.unit }}</span>
+        </li>
+      }
+    </ul>
+  }
+}
